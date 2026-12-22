@@ -2,7 +2,7 @@
 
 A calorie and weight tracker that runs in the phone's browser and installs to the home screen. No account, no server, no subscription.
 
-- **Type a meal**: "2 eggs, 200 g rice, a flat white" is matched against a built-in food list (`foods.js`) and your own earlier entries.
+- **Type a meal**: "2 eggs, 200 g rice, a flat white" is matched against a built-in food list (`foods.js`), typos included, logged as one entry and your own earlier entries.
 - **Scan a barcode**: live camera, a photo or the typed number, looked up in [Open Food Facts](https://world.openfoodfacts.org) (data under the ODbL). Unknown products can be typed in once and are remembered.
 - **Weight**: chart with a goal band and plan line, import from `date,weight` lines.
 - **Claude, optional**: with your own API key under Targets, Claude reads whole sentences and photos. Billed per use by Anthropic.

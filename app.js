@@ -1,5 +1,5 @@
 import {openStore} from './store.js';
-import {parseMeal} from './foods.js';
+import {parseMeal,combine,mealName} from './foods.js';
 import {lookup,ean,digits,readCode,liveScan} from './barcode.js';
 import {estimate,getKey,getModel,setKey} from './claude.js';
 
@@ -186,14 +186,15 @@ async function askClaude({text='',image=null,before=null,code=''}){
     const p=a.product;let product=null;
     if(p&&num(p.kcal100)&&(src==='label'||!code))product={n:String(p.name||items[0].n).slice(0,120),bc:code,kcal:num(p.kcal100),p:num(p.protein100),c:num(p.carbs100),f:num(p.fat100),serve:num(p.serving_g)||items[0].g||100,src};
     if(product?.bc){items[0].bc=code;photoCode=''}
-    openReview({day:d,items,note:String(a.note||'').slice(0,240),asked:text||items.map(i=>i.n).join(', '),product,typed:text});$('fix').value='';
+    openReview({day:d,items:combine(items,mealName(before?before.map(b=>b.name).join(', '):text)),note:String(a.note||'').slice(0,240),asked:text||items.map(i=>i.n).join(', '),product,typed:text});$('fix').value='';
   }catch(e){status(e.name==='AbortError'||ctl?.signal.aborted?'':e.message||'Claude could not be reached. Try again.')}
   finally{ctl=null;busy(false)}
 }
 $('ask').onclick=()=>{const t=$('what').value.trim();if(!t){$('what').focus();return}
   if(getKey()&&navigator.onLine){askClaude({text:t});return}
   const items=parseMeal(t,known()),miss=items.filter(i=>i.unknown).map(i=>i.n);
-  openReview({day:day(),items,typed:t,note:miss.length?`Not in the food list: ${miss.join(', ')}. Fill in the numbers once and I'll remember them.`:'Typical portions. Change the grams and the rest follows.'})};
+  if(!items.length){toast('Write what you ate, like 2 eggs and toast.');return}
+  openReview({day:day(),items:combine(items,mealName(t)),typed:t,note:!miss.length?'Typical portions. Change the grams and the rest follows.':`I don't know ${miss.join(' or ')}, so ${miss.length>1?'they are':'it is'} not counted. Correct the numbers once and I'll remember this meal.`})};
 $('stop').onclick=()=>{ctl?.abort();status('')};
 $('redo').onclick=()=>{const f=$('fix').value.trim();if(!f||!review)return;const r=review;$('review').close();
   askClaude({text:r.asked+'. Correction: '+f,code:r.product?.bc||'',before:r.items.map(({n,q,g,kcal,p,c,f})=>({name:n,amount:q,grams:g,kcal,protein:p,carbs:c,fat:f}))}).then(()=>{if(!$('review').open&&review===r)$('review').showModal();else if(review)review.typed=r.typed})};
