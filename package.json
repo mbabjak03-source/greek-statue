@@ -1,0 +1,1 @@
+{"name":"food-weight-log","private":true,"type":"module","scripts":{"test":"node --test","start":"npx http-server -c-1"}}

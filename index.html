@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Food and weight log</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none';script-src 'self';style-src 'self' 'unsafe-inline';font-src 'self';img-src 'self' data: blob:;media-src blob:;manifest-src 'self';worker-src 'self';connect-src 'self' https://world.openfoodfacts.org https://api.anthropic.com;base-uri 'none';form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#dd7440">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top"><div>
+  <div class="bar"><h1>Food and weight log</h1><button id="openset">Targets</button></div>
+  <div class="hero">
+    <div>
+      <div class="daynav"><button id="prev" aria-label="Previous day">‹</button><b id="dayname"></b><button id="next" aria-label="Next day">›</button></div>
+      <div class="big" id="eaten">0</div>
+      <p id="left">kcal eaten</p>
+      <div class="macro" id="macro"></div>
+    </div>
+    <svg viewBox="0 0 200 250" role="img" aria-label="Vase filling with the day's calories">
+      <defs><clipPath id="cp"><path id="vase" d="M72 12H128L122 24C121 44 123 56 132 68C160 82 176 104 172 134C168 172 138 202 120 224H80C62 202 32 172 28 134C24 104 40 82 68 68C77 56 79 44 78 24Z"/></clipPath></defs>
+      <path d="M77 30C44 26 34 58 46 88M123 30C156 26 166 58 154 88" fill="none" stroke="#1a120e" stroke-width="10" stroke-linecap="round"/>
+      <g clip-path="url(#cp)"><rect width="200" height="250" fill="#f0a274"/><rect x="0" y="0" width="70" height="250" fill="#f7bb95" opacity=".7"/>
+        <rect id="fill" x="0" y="224" width="200" height="250" fill="#1a120e"/>
+        <path d="M20 112H180M20 146H180" stroke="#dd7440" stroke-width="3"/>
+        <path d="M20 139V119H38V133H29V126M44 139V119H62V133H53V126M68 139V119H86V133H77V126M92 139V119H110V133H101V126M116 139V119H134V133H125V126M140 139V119H158V133H149V126M164 139V119H182" fill="none" stroke="#dd7440" stroke-width="3.5"/>
+      </g>
+      <path d="M66 8H134V16H66ZM74 224H126L136 240H64Z" fill="#1a120e"/>
+    </svg>
+  </div></div>
+</header>
+<nav><button id="tabfood" aria-pressed="true">Food</button><button id="tabweight" aria-pressed="false">Weight</button></nav>
+<main data-tab="food">
+<section id="food">
+  <h2>What did you eat?</h2>
+  <textarea id="what" rows="2" placeholder="2 eggs, 2 slices of rye bread, a flat white" aria-label="What did you eat?"></textarea>
+  <div class="acts">
+    <button class="go" id="ask">Work it out</button>
+    <button id="scanbtn">Scan barcode</button>
+    <button id="manual">Type numbers</button>
+    <button id="snap" hidden>Photo of a meal or label</button>
+  </div>
+  <input type="file" id="photo" accept="image/*" hidden>
+  <input type="file" id="codephoto" accept="image/*" capture="environment" hidden>
+  <div class="status" id="status" role="status" hidden><span></span><button id="stop">Stop</button></div>
+  <div class="chips" id="chips" aria-label="Eaten before"></div>
+  <ul class="list" id="items"></ul>
+  <p class="soft" id="none">Nothing logged for this day yet.</p>
+  <h2>Last seven days</h2>
+  <div class="week" id="week"></div>
+  <p class="soft" id="learn"></p>
+</section>
+<section id="weight">
+  <h2>Weight</h2>
+  <form class="row" id="wform">
+    <label class="grow">Weight in kg<input id="kg" inputmode="decimal" autocomplete="off" placeholder="0.0"></label>
+    <label class="grow">Date, blank for today<input id="wdate" type="date"></label>
+    <button class="go" style="align-self:end">Save</button>
+  </form>
+  <div class="facts" id="facts"></div>
+  <svg id="chart" role="img" aria-label="Weight over time with goal band"></svg>
+  <div class="row seg" id="seg"><button data-r="all">Everything</button><button data-r="plan">The plan</button></div>
+  <ul class="list" id="wlist"></ul>
+  <button id="more" hidden>Show all weigh-ins</button>
+  <details><summary>Import or export</summary>
+    <div style="display:grid;gap:10px;padding-top:10px">
+      <label>Paste lines of date,weight from your old tracker<textarea id="csv" rows="4" placeholder="2026-01-31,79.5"></textarea></label>
+      <div class="row"><button id="imp">Import weigh-ins</button><button id="expw">Export weight</button><button id="expf">Export food</button></div>
+      <p class="soft">Everything is stored in this browser on this device only. Save a backup now and then, or to move to another device.</p>
+      <div class="row"><button id="bksave">Save backup</button><button id="bkload">Load backup</button></div>
+      <input type="file" id="bkfile" accept=".json,application/json" hidden>
+    </div>
+  </details>
+</section>
+</main>
+
+<dialog id="review" aria-labelledby="rtitle"><form method="dialog" id="rform">
+  <h2 id="rtitle">Check and add</h2>
+  <p class="soft" id="rnote"></p>
+  <div id="rows" style="display:grid;gap:14px"></div>
+  <div id="fixbox"><label>Something off? Say what<input id="fix" autocomplete="off" placeholder="the rice was a big portion"></label>
+  <button type="button" id="redo" style="margin-top:8px">Work it out again</button></div>
+  <div class="row"><button type="button" class="bare" id="cancel">Cancel</button><button type="button" id="another">Add a line</button><button type="submit" class="go grow" id="add">Add</button></div>
+</form></dialog>
+
+<dialog id="targets" aria-labelledby="ttitle"><form method="dialog" id="tform">
+  <h2 id="ttitle">Targets</h2>
+  <div class="two">
+    <label>Calories a day<input id="t_kcal" inputmode="numeric"></label>
+    <label>Protein a day, g<input id="t_protein" inputmode="numeric"></label>
+    <label>Goal from, kg<input id="t_goalLow" inputmode="decimal"></label>
+    <label>Goal to, kg<input id="t_goalHigh" inputmode="decimal"></label>
+    <label>Plan starts<input id="t_planStart" type="date"></label>
+    <label>Weight at start, kg<input id="t_planKg" inputmode="decimal"></label>
+    <label>Change per week, kg<input id="t_pace" inputmode="decimal"></label>
+  </div>
+  <p class="soft">The calorie target starts as a rough guess from body weight. After about two weeks of food and weight logs, the page works out what you really burn and shows it under the seven-day bars.</p>
+  <hr>
+  <h2>Claude, optional</h2>
+  <p class="soft">Without a key, meals are matched against a built-in food list and barcodes against <a href="https://world.openfoodfacts.org" target="_blank" rel="noopener">Open Food Facts</a>. With a Claude API key, Claude reads whole sentences and photos instead. You pay Anthropic per use, not a subscription, and what you type or photograph is sent to them.</p>
+  <label>Claude API key<input id="ckey" type="password" autocomplete="off" placeholder="sk-ant-…"></label>
+  <label>Model<select id="cmodel"><option value="claude-opus-5-6">Opus 5.6, most careful</option><option value="claude-sonnet-5-6">Sonnet 5.6, half the price</option><option value="claude-haiku-5-5">Haiku 5.5, cheapest</option></select></label>
+  <p class="soft">The key stays in this browser and is never put in a backup. Set a monthly spending limit in the Claude Console.</p>
+  <div class="row"><button type="button" class="bare" id="tcancel">Cancel</button><button type="submit" class="go grow">Save targets</button></div>
+</form></dialog>
+<dialog id="scan" aria-labelledby="stitle"><form method="dialog">
+  <h2 id="stitle">Point at the barcode</h2>
+  <div class="view"><video id="cam" playsinline muted></video></div>
+  <label>Or type the number under it<input id="codein" inputmode="numeric" autocomplete="off"></label>
+  <div class="row"><button type="button" class="bare" id="scanx">Cancel</button><button type="button" id="scanphoto">Use a photo</button><button type="submit" class="go grow">Look up</button></div>
+</form></dialog>
+<div id="toast" role="status" hidden><span></span><button>Undo</button></div>
+<script type="module" src="app.js"></script>
+</body>
+</html>
