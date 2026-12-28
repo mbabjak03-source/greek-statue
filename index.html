@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>Food and weight log</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none';script-src 'self';style-src 'self' 'unsafe-inline';font-src 'self';img-src 'self' data: blob:;media-src blob:;manifest-src 'self';worker-src 'self';connect-src 'self' https://world.openfoodfacts.org https://api.anthropic.com;base-uri 'none';form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none';script-src 'self';style-src 'self' 'unsafe-inline';font-src 'self';img-src 'self' data: blob:;media-src blob:;manifest-src 'self';worker-src 'self';connect-src 'self' https://world.openfoodfacts.org https://api.anthropic.com https://api.github.com;base-uri 'none';form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#dd7440">
 <link rel="manifest" href="manifest.webmanifest">
@@ -13,7 +13,7 @@
 </head>
 <body>
 <header class="top"><div>
-  <div class="bar"><h1>Food and weight log</h1><button id="openset">Targets</button></div>
+  <div class="bar"><h1>Food and weight log</h1><button id="openset">Settings</button></div>
   <div class="hero">
     <div>
       <div class="daynav"><button id="prev" aria-label="Previous day">‹</button><b id="dayname"></b><button id="next" aria-label="Next day">›</button></div>
@@ -70,7 +70,7 @@
     <div style="display:grid;gap:10px;padding-top:10px">
       <label>Paste lines of date,weight from your old tracker<textarea id="csv" rows="4" placeholder="2026-01-31,79.5"></textarea></label>
       <div class="row"><button id="imp">Import weigh-ins</button><button id="expw">Export weight</button><button id="expf">Export food</button></div>
-      <p class="soft">Everything is stored in this browser on this device only. Save a backup now and then, or to move to another device.</p>
+      <p class="soft">Everything is stored in this browser on this device, unless you connect an online copy under Settings. Save a backup now and then, or to move to another device.</p>
       <div class="row"><button id="bksave">Save backup</button><button id="bkload">Load backup</button></div>
       <input type="file" id="bkfile" accept=".json,application/json" hidden>
     </div>
@@ -88,7 +88,7 @@
 </form></dialog>
 
 <dialog id="targets" aria-labelledby="ttitle"><form method="dialog" id="tform">
-  <h2 id="ttitle">Targets</h2>
+  <h2 id="ttitle">Settings</h2>
   <div class="two">
     <label>Calories a day<input id="t_kcal" inputmode="numeric"></label>
     <label>Protein a day, g<input id="t_protein" inputmode="numeric"></label>
@@ -105,7 +105,18 @@
   <label>Claude API key<input id="ckey" type="password" autocomplete="off" placeholder="sk-ant-…"></label>
   <label>Model<select id="cmodel"><option value="claude-opus-5-6">Opus 5.6, most careful</option><option value="claude-sonnet-5-6">Sonnet 5.6, half the price</option><option value="claude-haiku-5-5">Haiku 5.5, cheapest</option></select></label>
   <p class="soft">The key stays in this browser and is never put in a backup. Set a monthly spending limit in the Claude Console.</p>
-  <div class="row"><button type="button" class="bare" id="tcancel">Cancel</button><button type="submit" class="go grow">Save targets</button></div>
+  <hr>
+  <h2>Online copy, optional</h2>
+  <p class="soft">Off unless you connect it. The app then saves your food, weight and targets to a private GitHub repository of yours each time something changes. It works as a backup, and an assistant you give access to that repository, such as Claude, can read your log.</p>
+  <div id="ghform" style="display:grid;gap:12px">
+    <p class="soft">1. <a href="https://github.com/new?name=food-log-data&amp;visibility=private" target="_blank" rel="noopener">Create a private repository</a>.<br>2. <a href="https://github.com/settings/personal-access-tokens/new?name=Food+log&amp;expires_in=366&amp;contents=write" target="_blank" rel="noopener">Create an access key</a>. Under Repository access choose Only select repositories, pick that one, then Generate token and copy it.<br>3. Paste both here.</p>
+    <label>Private repository<input id="ghrepo" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="yourname/food-log-data"></label>
+    <label>Access key<input id="ghkey" type="password" autocomplete="off" placeholder="github_pat_…"></label>
+  </div>
+  <p id="ghstate" role="status" hidden></p>
+  <button type="button" id="ghgo">Connect</button>
+  <hr>
+  <div class="row"><button type="button" class="bare" id="tcancel">Cancel</button><button type="submit" class="go grow">Save settings</button></div>
 </form></dialog>
 <dialog id="scan" aria-labelledby="stitle"><form method="dialog">
   <h2 id="stitle">Point at the barcode</h2>

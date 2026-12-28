@@ -1,6 +1,7 @@
 import {openStore} from './store.js';
 import {parseMeal,combine,mealName} from './foods.js';
 import {lookup,ean,digits,readCode,liveScan} from './barcode.js';
+import {openSync} from './sync.js';
 import {estimate,getKey,getModel,setKey} from './claude.js';
 
 const $=i=>document.getElementById(i);
@@ -77,7 +78,7 @@ function burn(){
 }
 function learn(){const b=burn();
   if(b.kcal)return `Going by your last four weeks, you burn about ${fmt(b.kcal)} kcal a day and your weight is moving ${b.week>=0?'+':'−'}${Math.abs(b.week).toFixed(2)} kg a week. For ${num(S.set.pace)||0.25} kg down a week, aim for about ${fmt(b.kcal-(num(S.set.pace)||0.25)*1100)}.`;
-  if(!num(S.set.kcal))return 'Set a daily calorie target under Targets and it shows here as a dashed line.';
+  if(!num(S.set.kcal))return 'Set a daily calorie target under Settings and it shows here as a dashed line.';
   return `The dashed line is your target. Your real daily burn shows here after 12 full days of food and 5 weigh-ins. So far: ${b.eat} and ${b.w}.`}
 
 function known(){ // earlier foods, newest first, one per name
@@ -245,11 +246,22 @@ $('expw').onclick=()=>save('weight.csv',[['Date','Weight'],...wlist().map(w=>[w.
 const foodRows=()=>Object.keys(S.days).sort().flatMap(d=>live(d).map(([,i])=>[d,i.n,i.g,i.kcal,i.p,i.c,i.f]));
 $('expf').onclick=()=>save('food.csv',[['Date','Food','Grams','kcal','Protein','Carbs','Fat'],...foodRows()]);
 const TK=['kcal','protein','goalLow','goalHigh','planStart','planKg','pace'];
-$('openset').onclick=()=>{for(const k of TK)$('t_'+k).value=S.set[k]??'';$('ckey').value=getKey();$('cmodel').value=getModel();$('targets').showModal()};
+$('openset').onclick=()=>{for(const k of TK)$('t_'+k).value=S.set[k]??'';$('ckey').value=getKey();$('cmodel').value=getModel();showSync(sync.state());$('targets').showModal()};
+let lastErr='';
+function showSync(c){
+  $('ghform').hidden=!!c;$('ghgo').textContent=c?'Disconnect':'Connect';$('ghstate').hidden=!c;
+  if(c)$('ghstate').textContent=c.err||(c.at?`Connected to ${c.repo}. Last copied ${new Date(c.at).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}.`:`Connected to ${c.repo}.`);
+  if(c?.err&&c.err!==lastErr)toast('Online copy stopped: '+c.err);lastErr=c?.err||''}
+const sync=openSync(store,showSync);
+$('ghgo').onclick=async()=>{const s=$('ghstate');
+  if(sync.state()){sync.disconnect();toast('Disconnected. The copy already on GitHub stays there.');return}
+  if(!$('ghrepo').value.trim()||!$('ghkey').value.trim()){s.hidden=false;s.textContent='Fill in both fields first.';return}
+  $('ghgo').disabled=true;s.hidden=false;s.textContent='Connecting…';
+  try{await sync.connect($('ghrepo').value,$('ghkey').value);$('ghkey').value=''}catch(e){s.hidden=false;s.textContent=e.message}finally{$('ghgo').disabled=false}};
 $('tcancel').onclick=()=>$('targets').close();
 $('tform').onsubmit=async e=>{e.preventDefault();const o={};for(const k of TK)o[k]=k==='planStart'?$('t_'+k).value:num($('t_'+k).value);
   if(o.goalLow>o.goalHigh)[o.goalLow,o.goalHigh]=[o.goalHigh,o.goalLow];
-  try{await put('settings/main',o);setKey($('ckey').value.trim(),$('cmodel').value);showPhoto();$('targets').close();toast('Targets saved')}catch(x){saveFail(x)}};
+  try{await put('settings/main',o);setKey($('ckey').value.trim(),$('cmodel').value);showPhoto();$('targets').close();toast('Settings saved')}catch(x){saveFail(x)}};
 
 // ---- moving around ----
 $('prev').onclick=()=>{S.day=shift(day(),-1);drawDay()};

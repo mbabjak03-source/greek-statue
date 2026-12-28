@@ -45,7 +45,7 @@ export async function estimate({ text, image, before, signal }) {
     r = await client.messages.create({ model: getModel(), max_tokens: 8000, system: RULES, messages: [{ role: 'user', content }], output_config: { effort: 'low', format: { type: 'json_schema', schema: SCHEMA } } }, { signal });
   } catch (e) {
     if (e instanceof Anthropic.APIUserAbortError) throw new DOMException('stopped', 'AbortError');
-    if (e instanceof Anthropic.AuthenticationError) throw Error('Claude did not accept the API key. Check it under Targets.');
+    if (e instanceof Anthropic.AuthenticationError) throw Error('Claude did not accept the API key. Check it under Settings.');
     if (e instanceof Anthropic.RateLimitError) throw Error('Claude is at its limit for now. Try again in a minute.');
     if (e instanceof Anthropic.APIConnectionError) throw Error('Claude could not be reached. Check your connection.');
     if (e instanceof Anthropic.APIError) throw Error('Claude returned an error: ' + String(e.error?.error?.message || e.status).slice(0, 160));
